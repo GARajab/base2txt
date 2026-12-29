@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>محوّل Base64 ⇄ نص</title>
+<meta name="claude:search" content="أداة ويب بسيطة تحول النصوص من وإلى ترميز Base64 فورياً داخل المتصفح. تعرض حقلين للإدخال والمخرجات مع أزرار للتبديل بين وضعي الترميز وفك الترميز، والنسخ والمسح. تصميم داكن أنيق بتدرجات لونية وبطاقات زجاجية شفافة. تشبه أدوات المطورين السريعة لمعالجة Base64.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root{
+    --bg:#0f1115;
+    --bg2:#15181f;
+    --card:#1b1f29;
+    --card-border:#2a2f3d;
+    --text:#e8eaf0;
+    --muted:#9097a8;
+    --accent:#7dd3fc;
+    --accent2:#a78bfa;
+    --accent-grad: linear-gradient(135deg,#7dd3fc,#a78bfa);
+    --danger:#f87171;
+    --ok:#4ade80;
+    color-scheme: dark;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme="dark"]){
+      --bg:#f4f5f9;
+      --bg2:#eceef4;
+      --card:#ffffff;
+      --card-border:#dfe2ec;
+      --text:#1b1f29;
+      --muted:#5a6071;
+      --accent:#0ea5e9;
+      --accent2:#7c3aed;
+      --accent-grad: linear-gradient(135deg,#0ea5e9,#7c3aed);
+      color-scheme: light;
+    }
+  }
+  :root[data-theme="light"]{
+      --bg:#f4f5f9;
+      --bg2:#eceef4;
+      --card:#ffffff;
+      --card-border:#dfe2ec;
+      --text:#1b1f29;
+      --muted:#5a6071;
+      --accent:#0ea5e9;
+      --accent2:#7c3aed;
+      --accent-grad: linear-gradient(135deg,#0ea5e9,#7c3aed);
+      color-scheme: light;
+  }
+  html,body{height:100%;}
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100%;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(125,211,252,0.12), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(167,139,250,0.12), transparent 40%),
+      var(--bg);
+    color:var(--text);
+    font-family: "Tahoma","Segoe UI",system-ui,-apple-system,sans-serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:40px 18px 60px;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0 0 auto;
+    height:env(safe-area-inset-top,0px);
+    background:var(--bg);
+    z-index:10;
+  }
+  .wrap{
+    width:100%;
+    max-width:720px;
+    scroll-padding-top: env(safe-area-inset-top, 0px);
+  }
+  header{
+    text-align:center;
+    margin-bottom:28px;
+  }
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:var(--card);
+    border:1px solid var(--card-border);
+    color:var(--muted);
+    font-size:12.5px;
+    padding:6px 14px;
+    border-radius:999px;
+    margin-bottom:16px;
+  }
+  .badge .dot{width:7px;height:7px;border-radius:50%;background:var(--accent-grad);}
+  h1{
+    font-size:clamp(26px,5vw,36px);
+    margin:0 0 8px;
+    background:var(--accent-grad);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    font-weight:800;
+  }
+  .sub{color:var(--muted);font-size:15px;max-width:480px;margin:0 auto;line-height:1.7;}
+
+  .mode-switch{
+    display:flex;
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:14px;
+    padding:5px;
+    margin:26px 0 20px;
+    gap:5px;
+  }
+  .mode-switch button{
+    flex:1;
+    border:none;
+    background:transparent;
+    color:var(--muted);
+    padding:11px 10px;
+    border-radius:10px;
+    font-size:14.5px;
+    font-weight:600;
+    cursor:pointer;
+    transition:.2s;
+    font-family:inherit;
+  }
+  .mode-switch button.active{
+    background:var(--accent-grad);
+    color:#0f1115;
+  }
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:18px;
+    padding:20px;
+    margin-bottom:16px;
+    box-shadow:0 10px 30px -15px rgba(0,0,0,0.4);
+  }
+  .card-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:10px;
+  }
+  label{
+    font-size:13.5px;
+    color:var(--muted);
+    font-weight:600;
+  }
+  textarea{
+    width:100%;
+    min-height:150px;
+    resize:vertical;
+    background:var(--bg2);
+    border:1px solid var(--card-border);
+    color:var(--text);
+    border-radius:12px;
+    padding:14px;
+    font-family:"Consolas","SFMono-Regular",Menlo,monospace;
+    font-size:14px;
+    line-height:1.6;
+    direction:ltr;
+    text-align:left;
+    outline:none;
+    transition:border-color .15s;
+  }
+  textarea:focus{border-color:var(--accent);}
+  .icon-btn{
+    background:none;
+    border:none;
+    color:var(--muted);
+    cursor:pointer;
+    font-size:13px;
+    display:flex;
+    align-items:center;
+    gap:5px;
+    padding:4px 8px;
+    border-radius:8px;
+    transition:.15s;
+    font-family:inherit;
+  }
+  .icon-btn:hover{background:var(--bg2); color:var(--text);}
+
+  .swap-row{
+    display:flex;
+    justify-content:center;
+    margin:-4px 0 4px;
+  }
+  .swap-btn{
+    width:46px;height:46px;
+    border-radius:50%;
+    border:1px solid var(--card-border);
+    background:var(--card);
+    color:var(--accent);
+    font-size:19px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:transform .2s ease;
+    box-shadow:0 6px 16px -8px rgba(0,0,0,0.5);
+  }
+  .swap-btn:hover{transform:rotate(180deg);}
+
+  .actions{
+    display:flex;
+    gap:10px;
+    margin-top:18px;
+    flex-wrap:wrap;
+  }
+  .btn{
+    flex:1;
+    min-width:120px;
+    padding:13px 16px;
+    border-radius:12px;
+    border:none;
+    font-size:14.5px;
+    font-weight:700;
+    cursor:pointer;
+    font-family:inherit;
+    transition:.15s;
+  }
+  .btn-primary{background:var(--accent-grad); color:#0f1115;}
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-ghost{background:var(--bg2); color:var(--text); border:1px solid var(--card-border);}
+  .btn-ghost:hover{border-color:var(--accent);}
+
+  .status{
+    min-height:20px;
+    font-size:13px;
+    margin-top:10px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .status.err{color:var(--danger);}
+  .status.ok{color:var(--ok);}
+
+  .char-count{color:var(--muted); font-size:12px; margin-top:6px; direction:ltr; text-align:left;}
+
+  footer{
+    margin-top:30px;
+    color:var(--muted);
+    font-size:12.5px;
+    text-align:center;
+  }
+
+  @media (max-width:480px){
+    .actions{flex-direction:column;}
+    .btn{width:100%;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="badge"><span class="dot"></span> أداة فورية بدون اتصال بالخادم</div>
+    <h1>محوّل Base64 ⇄ نص</h1>
+    <p class="sub">حوّل النصوص إلى ترميز Base64 أو فكّ ترميز Base64 إلى نص عادي، مباشرة من متصفحك.</p>
+  </header>
+
+  <div class="mode-switch">
+    <button id="modeDecode" class="active" onclick="setMode('decode')">فك التشفير (Base64 → نص)</button>
+    <button id="modeEncode" onclick="setMode('encode')">التشفير (نص → Base64)</button>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <label id="inputLabel">أدخل كود Base64</label>
+      <button class="icon-btn" onclick="pasteInput()">📋 لصق</button>
+    </div>
+    <textarea id="input" placeholder="SGVsbG8sIFdvcmxkIQ==" oninput="convert()"></textarea>
+    <div class="char-count" id="inputCount">0 حرف</div>
+  </div>
+
+  <div class="swap-row">
+    <button class="swap-btn" onclick="swap()" title="تبديل الاتجاه">⇅</button>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <label id="outputLabel">النتيجة</label>
+      <button class="icon-btn" onclick="copyOutput()">📄 نسخ</button>
+    </div>
+    <textarea id="output" placeholder="ستظهر النتيجة هنا..." readonly></textarea>
+    <div class="char-count" id="outputCount">0 حرف</div>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="actions">
+    <button class="btn btn-primary" onclick="convert()">تحويل الآن</button>
+    <button class="btn btn-ghost" onclick="clearAll()">مسح الكل</button>
+    <button class="btn btn-ghost" onclick="loadSample()">مثال</button>
+  </div>
+
+  <footer>كل عملية تحويل تتم محلياً داخل متصفحك — لا تُرسل أي بيانات لأي خادم.</footer>
+</div>
+
+<script>
+let mode = 'decode'; // 'decode' = base64 -> text, 'encode' = text -> base64
+
+function setMode(m){
+  mode = m;
+  document.getElementById('modeDecode').classList.toggle('active', m==='decode');
+  document.getElementById('modeEncode').classList.toggle('active', m==='encode');
+  document.getElementById('inputLabel').textContent = m==='decode' ? 'أدخل كود Base64' : 'أدخل النص';
+  document.getElementById('outputLabel').textContent = m==='decode' ? 'النص الناتج' : 'كود Base64 الناتج';
+  document.getElementById('input').placeholder = m==='decode' ? 'SGVsbG8sIFdvcmxkIQ==' : 'اكتب نصك هنا...';
+  convert();
+}
+
+function utf8ToBase64(str){
+  return btoa(unescape(encodeURIComponent(str)));
+}
+function base64ToUtf8(str){
+  return decodeURIComponent(escape(atob(str)));
+}
+
+function convert(){
+  const inputEl = document.getElementById('input');
+  const outputEl = document.getElementById('output');
+  const statusEl = document.getElementById('status');
+  const val = inputEl.value;
+
+  document.getElementById('inputCount').textContent = val.length + ' حرف';
+
+  if(!val){
+    outputEl.value = '';
+    document.getElementById('outputCount').textContent = '0 حرف';
+    statusEl.textContent = '';
+    statusEl.className = 'status';
+    return;
+  }
+
+  try{
+    let result;
+    if(mode === 'decode'){
+      result = base64ToUtf8(val.trim());
+    } else {
+      result = utf8ToBase64(val);
+    }
+    outputEl.value = result;
+    document.getElementById('outputCount').textContent = result.length + ' حرف';
+    statusEl.textContent = '✓ تم التحويل بنجاح';
+    statusEl.className = 'status ok';
+  }catch(e){
+    outputEl.value = '';
+    document.getElementById('outputCount').textContent = '0 حرف';
+    statusEl.textContent = mode === 'decode' ? '⚠ النص المُدخل ليس Base64 صالحاً' : '⚠ تعذّر التحويل';
+    statusEl.className = 'status err';
+  }
+}
+
+function swap(){
+  const inputEl = document.getElementById('input');
+  const outputEl = document.getElementById('output');
+  const newInput = outputEl.value;
+  setMode(mode === 'decode' ? 'encode' : 'decode');
+  inputEl.value = newInput;
+  convert();
+}
+
+function clearAll(){
+  document.getElementById('input').value = '';
+  document.getElementById('output').value = '';
+  document.getElementById('inputCount').textContent = '0 حرف';
+  document.getElementById('outputCount').textContent = '0 حرف';
+  document.getElementById('status').textContent = '';
+  document.getElementById('status').className = 'status';
+}
+
+function loadSample(){
+  if(mode === 'decode'){
+    document.getElementById('input').value = '2YXYsdit2KjYpyDYqNin2YTYudin2YTZhSE=';
+  } else {
+    document.getElementById('input').value = 'مرحباً بالعالم!';
+  }
+  convert();
+}
+
+async function copyOutput(){
+  const outputEl = document.getElementById('output');
+  if(!outputEl.value) return;
+  try{
+    await navigator.clipboard.writeText(outputEl.value);
+    const statusEl = document.getElementById('status');
+    statusEl.textContent = '✓ تم نسخ النتيجة';
+    statusEl.className = 'status ok';
+  }catch(e){
+    outputEl.select();
+    document.execCommand('copy');
+  }
+}
+
+async function pasteInput(){
+  try{
+    const text = await navigator.clipboard.readText();
+    document.getElementById('input').value = text;
+    convert();
+  }catch(e){
+    document.getElementById('status').textContent = 'تعذّر الوصول إلى الحافظة، الصق يدوياً بـ Ctrl+V';
+    document.getElementById('status').className = 'status err';
+  }
+}
+</script>
+</body>
+</html>
